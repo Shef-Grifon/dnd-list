@@ -131,9 +131,18 @@ function portraitTile(c,id){
  avaHtml=function(c,big){const id=chosen(c);return id?'<div class="avatar avsvg'+(big?' big':'')+'">'+portraitTile(c,id)+'</div>':html(c,big)};
  const css=document.createElement('style');
  css.textContent='.portraitTile{position:relative;display:block;width:100%;height:100%;overflow:hidden}.portraitTile img{position:absolute;max-width:none;max-height:none}.portraitGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px;margin:10px 0}.portraitGrid .btn{display:flex;flex-direction:column;align-items:center;height:auto;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:6px;gap:5px;text-align:center}.portraitGrid .avatar{width:min(122px,100%);height:auto;aspect-ratio:1}.portraitGrid small{font-weight:400}.portraitGrid [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}';
+ css.textContent+=' .portraitGender{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 10px}.portraitGender .btn{min-width:0;min-height:48px;height:auto;padding:7px 3px;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:.88rem;text-align:center}.portraitGender [aria-pressed=true]{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--acct);color:var(--acct);font-weight:700}';
  document.head.append(css);
  if(C&&$('avatar'))avaSet($('avatar'),C);
 })();
+function portraitSetGender(button){
+ const g=button.dataset.gender;
+ if(!Object.hasOwn(portraitGenders,g))return;
+ C.ui.avatarGender=g;
+ for(const b of $('portraitGender').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
+ portraitGrid(g);
+ save();
+}
 function portraitGrid(g){
  const active=C.ui.avatar?'photo':portraitValid(C.ui.avatarChoice)?.id||'classic';
  $('portraitGrid').innerHTML=Object.entries(portraitStyles).map(([style,label])=>{
@@ -144,7 +153,7 @@ function portraitGrid(g){
  }).join('');
 }
 function portraitChoose(style){
- const gender=$('portraitGender').value,id=style==='classic'?'classic':portraitResolve(C,style,gender,$('portraitClass')?.value);
+ const gender=$('portraitGender').querySelector('[aria-pressed=true]').dataset.gender,id=style==='classic'?'classic':portraitResolve(C,style,gender,$('portraitClass')?.value);
  if(!id)return;
  if(C.ui.avatar){C.ui.savedPortrait=C.ui.avatar;delete C.ui.avatar}
  C.ui.avatarChoice={id,gender};save();closeSheet();render();
@@ -153,10 +162,11 @@ function portraitRestore(){
  C.ui.avatar=C.ui.savedPortrait;delete C.ui.savedPortrait;save();closeSheet();render();
 }
 function portraitPicker(){
- const g=portraitValid(C.ui.avatarChoice)?.gender||'any';
+ const g=Object.hasOwn(portraitGenders,C.ui.avatarGender)?C.ui.avatarGender:portraitValid(C.ui.avatarChoice)?.gender||'any';
  const classes=portraitClasses(C),chosen=portraitValid(C.ui.avatarChoice)?.id.split('/').pop();
- const picker=classes.length>1?'<label>Класс для портрета<select id="portraitClass" style="width:100%;max-width:100%;font:inherit;margin-bottom:8px" onchange="portraitGrid(document.getElementById(&quot;portraitGender&quot;).value)">'+classes.map(k=>'<option value="'+k+'" '+(chosen===k?'selected':'')+'>'+esc(CLASS_RU[k])+'</option>').join('')+'</select></label>':'';
- return picker+'<label>Внешность<select id="portraitGender" style="width:100%;max-width:100%;font:inherit" onchange="portraitGrid(this.value)">'+Object.entries(portraitGenders).map(([k,n])=>'<option value="'+k+'" '+(g===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div class="note">Только для портрета. Если нужного рисунка нет, показан общий образ.</div><div class="portraitGrid" id="portraitGrid"></div>'+(C.ui.savedPortrait?'<button class="btn" onclick="portraitRestore()">Вернуть своё фото</button>':'');
+ const picker=classes.length>1?'<label>Класс для портрета<select id="portraitClass" style="width:100%;max-width:100%;font:inherit;margin-bottom:8px" onchange="portraitGrid(document.getElementById(&quot;portraitGender&quot;).querySelector(&quot;[aria-pressed=true]&quot;).dataset.gender)">'+classes.map(k=>'<option value="'+k+'" '+(chosen===k?'selected':'')+'>'+esc(CLASS_RU[k])+'</option>').join('')+'</select></label>':'';
+ const buttons=['male','female','any'].map(k=>'<button type="button" class="btn" data-gender="'+k+'" aria-pressed="'+(k===g)+'" onclick="portraitSetGender(this)">'+(k==='any'?'Общий':portraitGenders[k])+'</button>').join('');
+ return '<div class="portraitGender" id="portraitGender" role="group" aria-label="Внешность">'+buttons+'</div>'+picker+'<div class="note">Выберите стиль ниже. Если точного рисунка нет, на карточке указан общий образ.</div><div class="portraitGrid" id="portraitGrid"></div>'+(C.ui.savedPortrait?'<button class="btn" onclick="portraitRestore()">Вернуть своё фото</button>':'');
 }
 
 function portraitMissing(img){
