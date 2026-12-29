@@ -690,7 +690,6 @@ main .row>div,main .row>span,main .row>label,main .row>input,main .row>select,#s
   <label class="btn pri">Загрузить JSON из LSS<input type="file" accept=".json,application/json" multiple class="hidden" onchange="importFiles(this.files)"></label>
   <button class="btn" onclick="newChar()">Создать нового персонажа</button>
   <p style="font-size:0.70588rem">Заклинания: SRD 5.2 (CC-BY-4.0), русский перевод — Long Story Short; дополнения из Книги игрока 2024 — кратко, своими словами.<br><span class="attr">Содержит материалы System Reference Document 5.2.1 © Wizards of the Coast LLC, CC BY 4.0 (dndbeyond.com/srd). Русский перевод SRD — Long Story Short и OmnisGM (rules.omnisgm.com), CC BY 4.0.</span></p>
-  <button class="btn hidden" id="demoBtn" onclick="loadDemos()">Загрузить примеры из папки</button>
 </section>
 
 <div id="app" class="hidden">
@@ -818,10 +817,10 @@ const COIN={cp:['мм',1],sp:['см',10],ep:['эм',50],gp:['зм',100],pp:['п�
 const COIN_ORDER=['cp','sp','ep','gp','pp'];
 
 /* ================= хранилище ================= */
-let chars=JSON.parse(localStorage.getItem('dnd.chars')||'[]');
-let curId=localStorage.getItem('dnd.cur');
+let chars=JSON.parse(localStorage.getItem('dnd-list.chars')||'[]');
+let curId=localStorage.getItem('dnd-list.cur');
 let C=null; // текущий персонаж {id, lss, d(data), ui}
-function save(){ if(Array.isArray(C?.d?.weaponsList)&&C.d.weaponsList.some(w=>w?.pact)&&isDead())for(const w of C.d.weaponsList)if(w?.pact)w.pact=false; if(C?.ui?.pets?.length && typeof isFindSteed==="function" && C.ui.pets.some(isFindSteed) && isDead()) replaceSteed(); try{ resCapSync(); }catch(e){} chars=chars.map(c=>c.id===C?.id?C:c); try{ localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C) localStorage.setItem('dnd.cur',C.id); window._saveFail=0; }catch(e){ /* круг 24, F31-10: переполнение хранилища — данные остаются в памяти, окно не закрывается */ window._saveFail=1; console.warn('save',e); const t=Date.now(); if(!(t-(window._saveWarnT||0)<4000)){ window._saveWarnT=t; setTimeout(()=>toast('<b>Не сохранено:</b> не хватает места в памяти телефона — удалите большие аватары или лишних персонажей, затем повторите. Пока страница открыта, изменения не потеряны.',9000),0); } } }
+function save(){ if(Array.isArray(C?.d?.weaponsList)&&C.d.weaponsList.some(w=>w?.pact)&&isDead())for(const w of C.d.weaponsList)if(w?.pact)w.pact=false; if(C?.ui?.pets?.length && typeof isFindSteed==="function" && C.ui.pets.some(isFindSteed) && isDead()) replaceSteed(); try{ resCapSync(); }catch(e){} chars=chars.map(c=>c.id===C?.id?C:c); try{ localStorage.setItem('dnd-list.chars',JSON.stringify(chars)); if(C) localStorage.setItem('dnd-list.cur',C.id); window._saveFail=0; }catch(e){ /* круг 24, F31-10: переполнение хранилища — данные остаются в памяти, окно не закрывается */ window._saveFail=1; console.warn('save',e); const t=Date.now(); if(!(t-(window._saveWarnT||0)<4000)){ window._saveWarnT=t; setTimeout(()=>toast('<b>Не сохранено:</b> не хватает места в памяти телефона — удалите большие аватары или лишних персонажей, затем повторите. Пока страница открыта, изменения не потеряны.',9000),0); } } }
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 /* круг 24, F32-1: HTML из файла/хранилища (заметки, цели, сокровища) — только безопасные теги форматирования без атрибутов; ссылки — только http(s) */
@@ -854,7 +853,6 @@ async function importFiles(files){
   if(okN){ save(); start(); } toast('<b>Импорт</b><br>'+rep.join('<br>'),okN?undefined:7000);
   if(C&&okN) showReport();
 }
-async function loadDemos(){ for(const n of ['kyle','solaria','roggar']){ try{ const r=await fetch('примеры/'+n+'.json'); if(r.ok){ const c=importLss(await r.json()); chars.push(c); C=c; } }catch(e){} } C=chars[0]; save(); start(); }
 function newChar(){ askTextThen('Имя персонажа','Новый герой',name=>{ if(name&&name.trim()) newCharGo(name.trim()); }); }
 function newCharGo(name){
   const d={name:{value:name},info:{charClass:{value:'',id:''},level:{value:1},race:{value:'',id:''},background:{value:'',id:''},experience:{value:0},alignment:{value:''}},subInfo:{},stats:Object.fromEntries(AB.map(a=>[a,{score:10}])),saves:{},skills:{},vitality:{'hp-max':{value:8},'hp-current':{value:8},'hp-temp':{value:0},ac:{value:'10+[DEX]'},'hit-die':{value:'d8'}},bonuses:[],weaponsList:[],text:{},coins:{},resources:{},spellsInfo:{base:{code:''}}};
@@ -1117,7 +1115,7 @@ function spell(id){ const o=CAT[id]; if(o) return fromLss(o); const k=String(id)
 function start(){
   if(!C){ C=chars.find(c=>c.id===curId)||chars[0]||null; }
   $('welcome').classList.toggle('hidden',!!C); $('app').classList.toggle('hidden',!C);
-  if(!C){ fetch('примеры/kyle.json',{method:'HEAD'}).then(r=>{ if(r.ok) $('demoBtn').classList.remove('hidden'); }).catch(()=>{}); return; }
+  if(!C) return;
   render();
 }
 /* круг 48 (F59-3): разделы рисуются по отдельности — ошибка в одном не обрывает остальные. На месте раздела с ошибкой — сообщение, а не лист прежнего персонажа. При импорте (_renderStrict) ошибка идёт дальше */
@@ -1418,8 +1416,8 @@ const fxSave=a=>{ const c=a&&typeof cndSaveTag==='function'?cndSaveTag(a):''; co
 const passV=k=>{ const d=skDis(k); return ovr('pass.'+k,10+skillV(k)+(/обычно/.test(d)?0:/преим/.test(d)?5:/помеха/.test(d)?-5:0)); }; // пассивная проверка: помеха −5, преимущество +5 (круг 17)
 function skDis(k){ const cd=['Отравленный','Испуганный'].filter(fxOn); if(cd.length) return ' <small style="color:var(--dmgt)" title="'+cd.join(', ')+(cd.includes('Испуганный')?' (Испуганный — пока виден источник страха)':'')+'">помеха</small>'; const id=wornArmor(), a=id&&ARMOR[id]; if(!a) return ''; const noP=a[4]&&!hasProf('armor-'+a[4])&&!wearsNamed('Эльфийская кольчуга'); if((k==='stealth'&&a[3])||(noP&&/str|dex/.test(SKILLS[k][1]))) return ' <small style="color:var(--dmgt)" title="'+esc(a[0])+(noP?' без владения':'')+'">помеха</small>'; return ''; }
 function renderSkills(){
-  const view=localStorage.getItem('dnd.skillView')||'groups';
-  const sw='<div class="seg"><button class="'+(view==='groups'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'groups\');renderSkills();applyCollapse()">По характеристикам</button><button class="'+(view==='list'?'on':'')+'" onclick="localStorage.setItem(\'dnd.skillView\',\'list\');renderSkills();applyCollapse()">Списком</button></div>';
+  const view=localStorage.getItem('dnd-list.skillView')||'groups';
+  const sw='<div class="seg"><button class="'+(view==='groups'?'on':'')+'" onclick="localStorage.setItem(\'dnd-list.skillView\',\'groups\');renderSkills();applyCollapse()">По характеристикам</button><button class="'+(view==='list'?'on':'')+'" onclick="localStorage.setItem(\'dnd-list.skillView\',\'list\');renderSkills();applyCollapse()">Списком</button></div>';
   const edb='<button class="btn pri" style="width:100%;margin-top:10px" onclick="editStats()">✎ Изменить характеристики, спасброски и навыки</button>';
   const pp=passV('perception'), pi=passV('investigation'), ps=passV('insight');
   const tail=sec('Пассивные чувства','<div class="grid3 pvs"><div class="chk">Восприятие <b>'+String(pp).replace('-','−')+'</b></div><div class="chk">Анализ <b>'+String(pi).replace('-','−')+'</b></div><div class="chk">Проница­тельность <b>'+String(ps).replace('-','−')+'</b></div></div>')+(typeof sensesHtml==='function'?sec('Чувства',sensesHtml()):'')+sec('Владения и языки',typeof profBlock==='function'?profBlock():doc(C.d.text?.prof,'prof')+(typeof profChips==='function'?profChips():''));
@@ -1615,16 +1613,16 @@ function renderChar(){
   const notes=Object.keys(T).filter(k=>/^notes-\d+$/.test(k)).sort();
   h+=sec('Заметки',journalHtml()+notes.map(k=>doc(T[k],k)).join('')+(C.ui.notes?editable('notes',''):''),notes.length?' <span class="cnt">'+(notes.length+1)+'</span>':'');
   if(T.attacks) h+=sec('Атаки и заклинания (текст из LSS)',doc(T.attacks,'attacks'));
-  h+=sec('Оформление','<div class="themes">'+[['','Аметист','#8E54E9'],['copper','Медь','#D8904A'],['midnight','Полночь','#5288C1'],['graphite','Графит','#71AAEB']].map(t=>'<button class="'+((localStorage.getItem('dnd.theme')||'')===t[0]?'on':'')+'" onclick="setTheme(\''+t[0]+'\')"><span class="swatch" style="background:'+t[2]+'"></span>'+t[1]+'</button>').join('')+'</div>');
+  h+=sec('Оформление','<div class="themes">'+[['','Аметист','#8E54E9'],['copper','Медь','#D8904A'],['midnight','Полночь','#5288C1'],['graphite','Графит','#71AAEB']].map(t=>'<button class="'+((localStorage.getItem('dnd-list.theme')||'')===t[0]?'on':'')+'" onclick="setTheme(\''+t[0]+'\')"><span class="swatch" style="background:'+t[2]+'"></span>'+t[1]+'</button>').join('')+'</div>');
   h+=sec('Файл','<div class="grid2"><button class="btn" onclick="exportJson()">Сохранить файл для Long Story Short (JSON)</button><button class="btn" onclick="showReport()">Что распознано</button></div>'+(C.ui.avatar&&!C.ui.avaOff?'<div class="note">В файл попадёт и портрет персонажа. Выключить — в окне портрета.</div>':''));
   $('tab-char').innerHTML=h;
 }
 
 /* ================= сворачивание разделов ================= */
 function applyCollapse(){
-  const closed=JSON.parse(localStorage.getItem('dnd.closed')||'[]');
+  const closed=JSON.parse(localStorage.getItem('dnd-list.closed')||'[]');
   document.querySelectorAll('main h2').forEach(h=>{ const key=h.closest('main').id+':'+h.dataset.k, s=h.nextElementSibling; const c=closed.includes(key); h.classList.toggle('closed',c); s&&s.classList.toggle('closed',c);
-    h.onclick=()=>{ const cl=JSON.parse(localStorage.getItem('dnd.closed')||'[]'); const i=cl.indexOf(key); i<0?cl.push(key):cl.splice(i,1); localStorage.setItem('dnd.closed',JSON.stringify(cl)); applyCollapse(); }; });
+    h.onclick=()=>{ const cl=JSON.parse(localStorage.getItem('dnd-list.closed')||'[]'); const i=cl.indexOf(key); i<0?cl.push(key):cl.splice(i,1); localStorage.setItem('dnd-list.closed',JSON.stringify(cl)); applyCollapse(); }; });
 }
 
 /* ================= панели ================= */
@@ -1646,8 +1644,8 @@ function toastPos(){ try{ const sh=$('sheet'), h=$('sheetBody').querySelector('h
 function toastHide(){ const t=$('toast'); if(t) t.style.display='none'; }
 
 const GEAR_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-const hpModeNew=()=>localStorage.getItem('dnd.hpMode')==='new';
-function hpModeTog(f){ localStorage.setItem('dnd.hpMode',hpModeNew()?'old':'new'); (f||openHp)(); toast(hpModeNew()?'Хиты: счётчик ± с подтверждением':'Хиты: ввод числа'); }
+const hpModeNew=()=>localStorage.getItem('dnd-list.hpMode')==='new';
+function hpModeTog(f){ localStorage.setItem('dnd-list.hpMode',hpModeNew()?'old':'new'); (f||openHp)(); toast(hpModeNew()?'Хиты: счётчик ± с подтверждением':'Хиты: ввод числа'); }
 function hpStep(n){ const e=$('amt'); e.value=Math.max(0,(+e.value||0)+n); const b=$('hpPend'); if(b) b.textContent=e.value||'0'; }
 function openHp(){ const v=C.d.vitality=C.d.vitality||{}, nw=hpModeNew();
   const head='<h3><span>Хиты <span class="muted" style="font-weight:400">макс. '+hpMax()+'</span></span><span style="display:flex;gap:6px;align-items:center"><button class="tgl'+(nw?' on':'')+'" onclick="hpModeTog()" title="Режим: '+(nw?'счётчик ±':'ввод числа')+'" aria-label="Переключить режим хитов"><span class="tgll">±</span><span class="tglt"><span class="tglk"></span></span></button><button class="done" onclick="closeSheet()">Готово</button></span></h3><div class="bignum" style="color:var(--hp)">'+hp()+'/'+hpMax()+(+v['hp-temp']?.value?' <span style="color:var(--temp);font-size:1.17647rem">+'+v['hp-temp'].value+'</span>':'')+'</div>';
@@ -1747,7 +1745,7 @@ function openChars(){ openSheet('<h3>Мои персонажи <button class="do
 /* F3-4: копия персонажа — полная (данные, заклинания, отметки приложения), с новым id и именем «… (копия)» */
 function copyChar(id){ const c=chars.find(x=>x.id===id); if(!c) return; const n=JSON.parse(JSON.stringify(c)); n.id='c'+Date.now()+Math.random().toString(36).slice(2,6); n.d.name={...(n.d.name||{}),value:(c.d.name?.value||'Персонаж')+' (копия)'}; chars.push(n); C=n; save(); render(); openChars(); toast('Создана копия: <b>'+esc(n.d.name.value)+'</b>'); }
 function pick(id){ C=chars.find(c=>c.id===id); save(); render(); closeSheet(); window.scrollTo(0,0); }
-function delChar(id){ const c=chars.find(x=>x.id===id); askThen('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.',()=>{ chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } if(!chars.length) localStorage.removeItem('dnd.cur'); /* F32-15 */ save(); closeSheet(); start(); },{yes:'Удалить',danger:1}); }
+function delChar(id){ const c=chars.find(x=>x.id===id); askThen('Удалить «'+(c.d.name?.value||'персонажа')+'» с этого устройства? Файл на LSS не пострадает.',()=>{ chars=chars.filter(x=>x.id!==id); localStorage.setItem('dnd-list.chars',JSON.stringify(chars)); if(C?.id===id){ C=chars[0]||null; } if(!chars.length) localStorage.removeItem('dnd-list.cur'); /* F32-15 */ save(); closeSheet(); start(); },{yes:'Удалить',danger:1}); }
 
 function openSearch(){ openSheet('<h3>Поиск по листу <button class="done alt" onclick="closeSheet()">Закрыть</button></h3><input id="q" placeholder="заклинание, умение, предмет…" style="width:100%" oninput="doSearch(this.value)" autofocus><div id="qres" class="pick" style="margin-top:8px"></div>'); setTimeout(()=>$('q')?.focus(),100); }
 /* круг 17, F25-1…F25-8: поиск по листу — заголовки, предметы, навыки, показатели шапки, английские имена; е=ё; без меток К/Р; одинаковые — одной строкой с вкладками; затем группа «Справочник» */
@@ -1799,7 +1797,7 @@ function fileSafe(n){ let t=String(n==null?'':n).replace(/[\/\\:*?"<>|\x00-\x1f]
 function exportJson(){ const out=JSON.parse(JSON.stringify(C.lss)); out.data=JSON.stringify(C.d); const b=new Blob([JSON.stringify(out)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fileSafe(C.d.name?.value)+' — Long Story Short.json'; a.click(); }
 
 /* ================= прочее ================= */
-function setTheme(t){ localStorage.setItem('dnd.theme',t); if(t) document.body.dataset.theme=t; else delete document.body.dataset.theme; document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim(); document.documentElement.style.background=getComputedStyle(document.body).getPropertyValue('--bg').trim(); /* фон html = фон темы: без полосы другого цвета под коротким содержимым */ if(C) renderChar(), applyCollapse(); }
+function setTheme(t){ localStorage.setItem('dnd-list.theme',t); if(t) document.body.dataset.theme=t; else delete document.body.dataset.theme; document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim(); document.documentElement.style.background=getComputedStyle(document.body).getPropertyValue('--bg').trim(); /* фон html = фон темы: без полосы другого цвета под коротким содержимым */ if(C) renderChar(), applyCollapse(); }
 function go(tab){ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab)); document.querySelectorAll('#app main').forEach(m=>m.classList.toggle('hidden',m.id!=='tab-'+tab)); window.scrollTo(0,0); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.addEventListener('click',e=>{
@@ -1807,7 +1805,7 @@ document.addEventListener('click',e=>{
   const p=C&&e.target.closest('[data-pin]'); if(p){ e.stopPropagation(); const id=p.dataset.pin; if((C.lss.spells?.granted||[]).some(g=>g.id===id&&g.source!=='manual')){ toast('Это заклинание даёт черта, вид или предыстория — оно всегда подготовлено.'); return; } const i=C.ui.pins.indexOf(id); i<0?C.ui.pins.push(id):C.ui.pins.splice(i,1); save(); renderFight(); renderMagic(); applyCollapse(); if($('sheet').classList.contains('show')&&$('sheetBody').innerText.startsWith('Набор')) openSpellEdit(); return; }
 },true);
 document.addEventListener('input',e=>{ const k=e.target.dataset?.ui; if(k&&C){ C.ui[k]=e.target.innerHTML; save(); } });
-setTheme(['','copper','midnight','graphite'].includes(localStorage.getItem('dnd.theme')||'')?(localStorage.getItem('dnd.theme')||''):''); /* Р4, V2-15/V3-1: неизвестная тема (sepia) → Аметист */
+setTheme(['','copper','midnight','graphite'].includes(localStorage.getItem('dnd-list.theme')||'')?(localStorage.getItem('dnd-list.theme')||''):''); /* Р4, V2-15/V3-1: неизвестная тема (sepia) → Аметист */
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js');
 // ===== Существа: бестиарий, дикий облик, спутники =====
 let CR=[]; const CRS=c=>c===0.125?'1/8':c===0.25?'1/4':c===0.5?'1/2':String(c);
@@ -1904,10 +1902,10 @@ Promise.all(['spells.json','spells-phb.json'].map(u=>fetch(u).then(r=>r.ok?r.jso
 <script src="summons.js?v=80-p13a"></script>
 <script src="edit.js?v=80-p11b"></script>
 <script src="info.js?v=78"></script>
-<script src="create.js?v=80-ui2"></script>
+<script src="create.js?v=ui002-s13-list1"></script>
 <script src="ref.js?v=80-p13a"></script>
 <script src="prof.js?v=78"></script>
-<script src="abil.js?v=80-p12b"></script>
+<script src="abil.js?v=ui002-s13-list1"></script>
 <script src="icons.js?v=78"></script>
 <script src="dsu.js?v=78"></script>
 <script src="catalog.js?v=80-p13a"></script>
